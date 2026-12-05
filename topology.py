@@ -13,13 +13,18 @@ digraph EnterpriseNetwork {
     newrank=true,
     compound=true,
     bgcolor="transparent",
-    pad="0.22",
-    nodesep="0.34",
-    ranksep="0.48 equally",
+    // Upper bound for the rendered drawing, in inches (Graphviz points / 72).
+    // Browsers draw 1 pt as 1.33 px, so the natural 882 x 773 pt layout would
+    // be about 1180 x 1030 px; this caps it at about 790 x 690 px (height is the limit).
+    size="10,8",
+    pad="0.12",
+    nodesep="0.22",
+    ranksep="0.24",
     splines=polyline,
     outputorder=edgesfirst,
+    forcelabels=true,
     fontname="Arial",
-    fontsize=18,
+    fontsize=14,
     fontcolor="#e2e8f0",
     labelloc="t",
     label="ACL COPILOT · ENTERPRISE NETWORK · ROUTED OSPF CORE / DISTRIBUTION"
@@ -34,7 +39,7 @@ digraph EnterpriseNetwork {
     fillcolor="#f8fafc",
     fontcolor="#172033",
     penwidth=1.5,
-    margin="0.14,0.09"
+    margin="0.10,0.05"
   ];
 
   edge [
@@ -43,7 +48,7 @@ digraph EnterpriseNetwork {
     dir=none,
     fontname="Arial",
     fontsize=8,
-    fontcolor="#334155"
+    fontcolor="#cbd5e1"
   ];
 
   // --------------------- Internet / WAN ---------------------
@@ -53,7 +58,9 @@ digraph EnterpriseNetwork {
     fontcolor="#f59e0b";
     style="rounded";
     penwidth=2;
-    margin=16;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     inet_srv01 [
       label="inet-srv01\nInternet test server\n198.51.100.10/24\nGW: 198.51.100.1",
@@ -97,7 +104,9 @@ digraph EnterpriseNetwork {
     fontcolor="#f87171";
     style="rounded";
     penwidth=2;
-    margin=14;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     fw_asa01 [
       label="fw-asa01\nCisco ASA Firewall\nOutside: 203.0.113.1/30\nInside: 10.0.2.1/29\nDMZ: 10.0.200.1/24\nNAT/PAT · Stateful policy",
@@ -111,7 +120,7 @@ digraph EnterpriseNetwork {
   isp_rtr01 -> fw_asa01 [
     color="#f87171",
     penwidth=2.2,
-    label="203.0.113.0/30"
+    xlabel=<<table border="0" cellborder="0" cellpadding="2" bgcolor="#e2e8f0"><tr><td><font color="#0f172a" point-size="8">203.0.113.0/30</font></td></tr></table>>
   ];
 
   // ------------------ Core and DMZ side-by-side ------------------
@@ -121,7 +130,9 @@ digraph EnterpriseNetwork {
     fontcolor="#38bdf8";
     style="rounded";
     penwidth=2;
-    margin=16;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     core_sw01 [
       label="core-sw01\nArista EOS · Layer 3\nRouter ID: 10.255.255.1\nTo dist-sw01: 10.0.1.1/30\nTo dist-sw02: 10.0.1.5/30\nFuture ASA transit: 10.0.2.2/29",
@@ -142,7 +153,9 @@ digraph EnterpriseNetwork {
     fontcolor="#f59e0b";
     style="rounded";
     penwidth=2;
-    margin=14;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     dmz_sw01 [
       label="dmz-sw01\nArista EOS · Layer 2\nDMZ subnet: 10.0.200.0/24\nManagement IP: TBD",
@@ -173,15 +186,14 @@ digraph EnterpriseNetwork {
     style=dashed,
     color="#f87171",
     penwidth=1.8,
-    label="Planned inside · 10.0.2.0/29"
+    xlabel=<<table border="0" cellborder="0" cellpadding="2" bgcolor="#e2e8f0"><tr><td><font color="#0f172a" point-size="8">10.0.2.0/29 · planned</font></td></tr></table>>
   ];
   fw_asa01 -> core_sw02 [style=dashed, color="#f87171", constraint=false];
 
   // Firewall DMZ interface to the DMZ switch (design-only physical connection).
   fw_asa01 -> dmz_sw01 [
     color="#f59e0b",
-    penwidth=1.8,
-    label="DMZ interface"
+    penwidth=1.8
   ];
 
   // --------------------- Distribution layer ---------------------
@@ -191,7 +203,9 @@ digraph EnterpriseNetwork {
     fontcolor="#818cf8";
     style="rounded";
     penwidth=2;
-    margin=16;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     dist_sw01 [
       label="dist-sw01\nArista EOS · Layer 3\nRouter ID: 10.255.255.3\nSVI gateways + ACL enforcement\nVLANs 10 / 20 / 30 / 40 / 100\nCore uplinks: 10.0.1.2/30, 10.0.1.10/30",
@@ -238,7 +252,9 @@ digraph EnterpriseNetwork {
     fontcolor="#34d399";
     style="rounded";
     penwidth=2;
-    margin=14;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     access_sw03 [
       label="access-sw03\nArista EOS · Layer 2\nIT",
@@ -291,7 +307,9 @@ digraph EnterpriseNetwork {
     fontcolor="#34d399";
     style="rounded";
     penwidth=2;
-    margin=14;
+    margin=8;
+    fontsize=12;
+    labeljust="l";
 
     servers [
       label="SERVERS VLAN 100\n10.0.100.0/24\nGW: 10.0.100.1",
@@ -324,7 +342,9 @@ digraph EnterpriseNetwork {
 
 def show_topology():
     st.subheader("ACL Copilot — target enterprise network topology")
-    st.graphviz_chart(TARGET_TOPOLOGY, width="stretch")
+    # Natural size (capped by the graph's size attribute, about 790 x 690 px) instead
+    # of stretching to the column width, which makes it taller than the screen.
+    st.graphviz_chart(TARGET_TOPOLOGY, width="content")
 
     with st.expander("Link addressing and topology notes", expanded=False):
         st.markdown(
