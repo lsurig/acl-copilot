@@ -1,0 +1,10 @@
+{
+  "edges": [
+    {"node1": {"hostname": "core-sw01", "interfaceName": "Ethernet1"}, "node2": {"hostname": "dist-sw01", "interfaceName": "Ethernet49"}},
+    {"node1": {"hostname": "core-sw01", "interfaceName": "Ethernet2"}, "node2": {"hostname": "dist-sw02", "interfaceName": "Ethernet49"}},
+    {"node1": {"hostname": "core-sw02", "interfaceName": "Ethernet1"}, "node2": {"hostname": "dist-sw01", "interfaceName": "Ethernet50"}},
+    {"node1": {"hostname": "core-sw02", "interfaceName": "Ethernet2"}, "node2": {"hostname": "dist-sw02", "interfaceName": "Ethernet50"}},
+    {"node1": {"hostname": "core-sw01", "interfaceName": "Ethernet46"}, "node2": {"hostname": "core-sw02", "interfaceName": "Ethernet46"}},
+    {"node1": {"hostname": "dist-sw01", "interfaceName": "Ethernet46"}, "node2": {"hostname": "dist-sw02", "interfaceName": "Ethernet46"}}
+  ]
+}

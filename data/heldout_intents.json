@@ -1,0 +1,102 @@
+[
+  {
+    "id": "H01",
+    "intent": "Stop Marketing from reaching the IT network.",
+    "category": "heldout_paraphrase_department_to_department",
+    "expected": {
+      "status": "ready",
+      "source": {"type": "subnet", "address": "10.20.20.0/24"},
+      "destination": {"type": "subnet", "address": "10.40.40.0/24"},
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "H02",
+    "intent": "Finance must not be able to talk to the servers.",
+    "category": "heldout_paraphrase_department_to_servers",
+    "expected": {
+      "status": "ready",
+      "source": {"type": "subnet", "address": "10.10.10.0/24"},
+      "destination": {"type": "subnet", "address": "10.0.100.0/24"},
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "H03",
+    "intent": "Prevent 10.30.30.40 from sending UDP to 10.10.10.8 with destination port 514.",
+    "category": "heldout_udp_host_to_host_destination_port",
+    "expected": {
+      "status": "ready",
+      "source": {"type": "host", "address": "10.30.30.40"},
+      "destination": {"type": "host", "address": "10.10.10.8"},
+      "direction": "one_way",
+      "protocol": "udp",
+      "source_port": null,
+      "destination_port": {"operator": "eq", "start": 514, "end": 514}
+    }
+  },
+  {
+    "id": "H04",
+    "intent": "IT and Marketing should not be able to reach each other in either direction.",
+    "category": "heldout_bidirectional_paraphrase",
+    "expected": {
+      "status": "ready",
+      "source": {"type": "subnet", "address": "10.40.40.0/24"},
+      "destination": {"type": "subnet", "address": "10.20.20.0/24"},
+      "direction": "both_directions",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "H05",
+    "intent": "Cut off all ICMP coming from the server VLAN towards Sales.",
+    "category": "heldout_icmp_servers_as_source",
+    "expected": {
+      "status": "ready",
+      "source": {"type": "subnet", "address": "10.0.100.0/24"},
+      "destination": {"type": "subnet", "address": "10.30.30.0/24"},
+      "direction": "one_way",
+      "protocol": "icmp",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "H06",
+    "intent": "Block Sales from reaching the servers on 8080.",
+    "category": "heldout_clarify_protocol_and_port_role",
+    "expected": {"status": "clarification_required"}
+  },
+  {
+    "id": "H07",
+    "intent": "Deny everything going to host 10.0.100.30.",
+    "category": "heldout_clarify_missing_source",
+    "expected": {"status": "clarification_required"}
+  },
+  {
+    "id": "H08",
+    "intent": "Block DNS lookups from Finance to the servers.",
+    "category": "heldout_unsupported_named_service",
+    "expected": {"status": "unsupported"}
+  },
+  {
+    "id": "H09",
+    "intent": "Block traffic from Sales to 192.168.5.0/24.",
+    "category": "heldout_unsupported_unknown_subnet",
+    "expected": {"status": "unsupported"}
+  },
+  {
+    "id": "H10",
+    "intent": "Stop host 10.10.10.20 from talking to 10.10.10.21.",
+    "category": "heldout_unsupported_same_vlan",
+    "expected": {"status": "unsupported"}
+  }
+]

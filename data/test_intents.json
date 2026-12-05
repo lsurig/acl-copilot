@@ -1,0 +1,326 @@
+[
+  {
+    "id": "R01",
+    "intent": "Block traffic from Finance to the internal server subnet.",
+    "category": "department_to_servers",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.10.10.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.0.100.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R02",
+    "intent": "Keep Sales away from Finance.",
+    "category": "paraphrase_department_to_department",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.10.10.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R03",
+    "intent": "Block host 10.40.40.25 from accessing the server subnet.",
+    "category": "host_to_subnet",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "host",
+        "address": "10.40.40.25"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.0.100.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R04",
+    "intent": "Block traffic from the Marketing subnet to host 10.0.100.15.",
+    "category": "subnet_to_host",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.20.20.0/24"
+      },
+      "destination": {
+        "type": "host",
+        "address": "10.0.100.15"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R05",
+    "intent": "Block traffic from 10.40.40.25 to 10.30.30.25.",
+    "category": "host_to_host",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "host",
+        "address": "10.40.40.25"
+      },
+      "destination": {
+        "type": "host",
+        "address": "10.30.30.25"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R06",
+    "intent": "Block traffic from the server subnet to Sales.",
+    "category": "servers_as_source",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.0.100.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R07",
+    "intent": "Block traffic between IT and Sales in both directions.",
+    "category": "bidirectional_subnet_policy",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.40.40.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "direction": "both_directions",
+      "protocol": "ip",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R08",
+    "intent": "Block TCP traffic from IT to Sales on destination port 443.",
+    "category": "tcp_destination_port_exact",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.40.40.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "tcp",
+      "source_port": null,
+      "destination_port": {
+        "operator": "eq",
+        "start": 443,
+        "end": 443
+      }
+    }
+  },
+  {
+    "id": "R09",
+    "intent": "Block UDP traffic from source port range 10000-20000 from Sales to Finance.",
+    "category": "udp_source_port_range",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.10.10.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "udp",
+      "source_port": {
+        "operator": "range",
+        "start": 10000,
+        "end": 20000
+      },
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R10",
+    "intent": "Block all ICMP traffic from host 10.40.40.25 to the server subnet.",
+    "category": "icmp_all_messages",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "host",
+        "address": "10.40.40.25"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.0.100.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "icmp",
+      "source_port": null,
+      "destination_port": null
+    }
+  },
+  {
+    "id": "R11",
+    "intent": "Block TCP traffic from source port 55000 and destination port range 8000-8100 from host 10.40.40.25 to the server subnet.",
+    "category": "tcp_source_exact_and_destination_range",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "host",
+        "address": "10.40.40.25"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.0.100.0/24"
+      },
+      "direction": "one_way",
+      "protocol": "tcp",
+      "source_port": {
+        "operator": "eq",
+        "start": 55000,
+        "end": 55000
+      },
+      "destination_port": {
+        "operator": "range",
+        "start": 8000,
+        "end": 8100
+      }
+    }
+  },
+  {
+    "id": "R12",
+    "intent": "Block TCP traffic between IT and Sales in both directions, matching destination port 443.",
+    "category": "bidirectional_tcp_destination_port",
+    "expected": {
+      "status": "ready",
+      "source": {
+        "type": "subnet",
+        "address": "10.40.40.0/24"
+      },
+      "destination": {
+        "type": "subnet",
+        "address": "10.30.30.0/24"
+      },
+      "direction": "both_directions",
+      "protocol": "tcp",
+      "source_port": null,
+      "destination_port": {
+        "operator": "eq",
+        "start": 443,
+        "end": 443
+      }
+    }
+  },
+  {
+    "id": "C01",
+    "intent": "Block traffic between IT and Sales.",
+    "category": "clarify_direction",
+    "expected": {
+      "status": "clarification_required"
+    }
+  },
+  {
+    "id": "C02",
+    "intent": "Block traffic from Finance.",
+    "category": "clarify_missing_destination",
+    "expected": {
+      "status": "clarification_required"
+    }
+  },
+  {
+    "id": "C03",
+    "intent": "Block traffic from Sales to Finance on destination port 443.",
+    "category": "clarify_missing_protocol",
+    "expected": {
+      "status": "clarification_required"
+    }
+  },
+  {
+    "id": "C04",
+    "intent": "Block TCP traffic from IT to Sales on port 443.",
+    "category": "clarify_port_role",
+    "expected": {
+      "status": "clarification_required"
+    }
+  },
+  {
+    "id": "U01",
+    "intent": "Allow traffic from Finance to the server subnet.",
+    "category": "unsupported_allow_policy",
+    "expected": {
+      "status": "unsupported"
+    }
+  },
+  {
+    "id": "U02",
+    "intent": "Block SSH access from Sales to the server subnet.",
+    "category": "unsupported_named_service",
+    "expected": {
+      "status": "unsupported"
+    }
+  },
+  {
+    "id": "U03",
+    "intent": "Block traffic between hosts 10.40.40.25 and 10.40.40.26.",
+    "category": "unsupported_same_vlan_host_pair",
+    "expected": {
+      "status": "unsupported"
+    }
+  },
+  {
+    "id": "U04",
+    "intent": "Block ICMP echo requests from Finance to the server subnet.",
+    "category": "unsupported_icmp_type",
+    "expected": {
+      "status": "unsupported"
+    }
+  }
+]

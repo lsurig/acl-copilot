@@ -1,0 +1,5 @@
+﻿dataset_split,prompt_version,source_csv,included_rows,case_count,notes
+frozen,original_prompt,evaluation_results_final.csv,60,20,3B LLM + 3B hybrid + one shared regex baseline
+frozen,original_prompt,evaluation_results_llama31_8b.csv,40,20,8B LLM + 8B hybrid; duplicated regex rows excluded
+frozen,promptfix_v1,evaluation_results_promptfix_v1.csv,100,20,"3B and 8B LLM + hybrid, plus one regex baseline"
+heldout,promptfix_v1,evaluation_results_heldout.csv,50,10,"3B and 8B LLM + hybrid, plus one regex baseline"

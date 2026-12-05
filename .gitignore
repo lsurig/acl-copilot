@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local outputs and logs
+*.log
+evaluation_results*.csv
+!results/**/*.csv
+
+# Secrets and editor files
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

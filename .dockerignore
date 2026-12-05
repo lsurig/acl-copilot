@@ -1,0 +1,14 @@
+# Keep the image small: only the app, the network snapshot and the intent data.
+.git
+.gitignore
+.gitattributes
+.venv
+venv
+__pycache__/
+*.pyc
+*.log
+.env
+results/
+tests/
+docs/
+*.zip

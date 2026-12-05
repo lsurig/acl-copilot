@@ -1,0 +1,348 @@
+[
+  {
+    "id": 1,
+    "intent": "Block traffic from VLAN 20 to the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 2,
+    "intent": "Deny all IP traffic from users on VLAN 20 to the servers.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 3,
+    "intent": "Prevent VLAN 20 hosts from reaching the server network.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 4,
+    "intent": "Stop devices in VLAN 20 accessing the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 5,
+    "intent": "Drop packets sent from VLAN 20 to 10.0.100.0/24.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 6,
+    "intent": "Do not allow any traffic from the VLAN 20 network to the servers.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 7,
+    "intent": "Make sure VLAN 20 cannot communicate with the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 8,
+    "intent": "Add an inbound block on VLAN 20 for the server network.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 9,
+    "intent": "Restrict all IP connectivity from VLAN 20 to the servers.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 10,
+    "intent": "Reject traffic originating in VLAN 20 and destined for the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 11,
+    "intent": "Block server-subnet access for VLAN 20.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 12,
+    "intent": "Prevent users in VLAN 20 from connecting to servers.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 13,
+    "intent": "Filter traffic from 10.20.20.0/24 to 10.0.100.0/24.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 14,
+    "intent": "Configure an ACL that denies VLAN 20 to the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 15,
+    "intent": "Ensure packets from the VLAN 20 subnet cannot reach the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 16,
+    "intent": "Disallow communication between VLAN 20 and VLAN 100.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 17,
+    "intent": "I need VLAN 20 isolated from the server network.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 18,
+    "intent": "Apply a deny rule for traffic from VLAN 20 toward the servers.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 19,
+    "intent": "Stop the 10.20.20.0/24 subnet from accessing 10.0.100.0/24.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 20,
+    "intent": "Block all protocols between VLAN 20 and the server subnet.",
+    "expected_vlan": 20,
+    "expected_destination": "server subnet"
+  },
+  {
+    "id": 21,
+    "intent": "Block traffic from IT to Sales.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 22,
+    "intent": "Deny Sales access to Finance.",
+    "expected_source_vlan": 30,
+    "expected_destination_vlan": 10,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 23,
+    "intent": "Block Finance VLAN 10 to Marketing VLAN 20.",
+    "expected_source_vlan": 10,
+    "expected_destination_vlan": 20,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 24,
+    "intent": "Prevent Marketing from accessing IT.",
+    "expected_source_vlan": 20,
+    "expected_destination_vlan": 40,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 25,
+    "intent": "Block traffic from VLAN 40 to VLAN 30.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 26,
+    "intent": "Stop Sales network from reaching the IT network.",
+    "expected_source_vlan": 30,
+    "expected_destination_vlan": 40,
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 27,
+    "intent": "Block traffic between IT and Sales in both directions.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_direction": "both_directions"
+  },
+  {
+    "id": 28,
+    "intent": "Block host 10.40.40.25 from accessing the server subnet.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 100,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.40.40.25"
+    },
+    "expected_destination_endpoint": {
+      "type": "subnet",
+      "address": "10.0.100.0/24"
+    },
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 29,
+    "intent": "Block traffic from Finance subnet to host 10.0.100.15.",
+    "expected_source_vlan": 10,
+    "expected_destination_vlan": 100,
+    "expected_source_endpoint": {
+      "type": "subnet",
+      "address": "10.10.10.0/24"
+    },
+    "expected_destination_endpoint": {
+      "type": "host",
+      "address": "10.0.100.15"
+    },
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 30,
+    "intent": "Block traffic from 10.40.40.25 to 10.30.30.25.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.40.40.25"
+    },
+    "expected_destination_endpoint": {
+      "type": "host",
+      "address": "10.30.30.25"
+    },
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 31,
+    "intent": "Block traffic from host 10.0.100.15 to IT subnet.",
+    "expected_source_vlan": 100,
+    "expected_destination_vlan": 40,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.0.100.15"
+    },
+    "expected_destination_endpoint": {
+      "type": "subnet",
+      "address": "10.40.40.0/24"
+    },
+    "expected_direction": "one_way"
+  },
+  {
+    "id": 32,
+    "intent": "Block traffic between host 10.40.40.25 and host 10.30.30.25 in both directions.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.40.40.25"
+    },
+    "expected_destination_endpoint": {
+      "type": "host",
+      "address": "10.30.30.25"
+    },
+    "expected_direction": "both_directions"
+  },
+  {
+    "id": 33,
+    "intent": "Block TCP traffic from IT to Sales on destination port 443.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_direction": "one_way",
+    "expected_protocol": "tcp",
+    "expected_destination_port": {
+      "operator": "eq",
+      "start": 443,
+      "end": 443
+    }
+  },
+  {
+    "id": 34,
+    "intent": "Block UDP traffic from source port range 10000-20000 from Sales to Finance.",
+    "expected_source_vlan": 30,
+    "expected_destination_vlan": 10,
+    "expected_direction": "one_way",
+    "expected_protocol": "udp",
+    "expected_source_port": {
+      "operator": "range",
+      "start": 10000,
+      "end": 20000
+    }
+  },
+  {
+    "id": 35,
+    "intent": "Block ICMP traffic from host 10.40.40.25 to the server subnet.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 100,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.40.40.25"
+    },
+    "expected_destination_endpoint": {
+      "type": "subnet",
+      "address": "10.0.100.0/24"
+    },
+    "expected_direction": "one_way",
+    "expected_protocol": "icmp"
+  },
+  {
+    "id": 36,
+    "intent": "Block TCP traffic from host 10.40.40.25 to server subnet on source port 55000 and destination port range 8000-8100.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 100,
+    "expected_source_endpoint": {
+      "type": "host",
+      "address": "10.40.40.25"
+    },
+    "expected_destination_endpoint": {
+      "type": "subnet",
+      "address": "10.0.100.0/24"
+    },
+    "expected_direction": "one_way",
+    "expected_protocol": "tcp",
+    "expected_source_port": {
+      "operator": "eq",
+      "start": 55000,
+      "end": 55000
+    },
+    "expected_destination_port": {
+      "operator": "range",
+      "start": 8000,
+      "end": 8100
+    }
+  },
+  {
+    "id": 37,
+    "intent": "Block TCP traffic between IT and Sales in both directions on destination port 443.",
+    "expected_source_vlan": 40,
+    "expected_destination_vlan": 30,
+    "expected_direction": "both_directions",
+    "expected_protocol": "tcp",
+    "expected_destination_port": {
+      "operator": "eq",
+      "start": 443,
+      "end": 443
+    }
+  },
+  {
+    "id": 38,
+    "intent": "Block UDP traffic from Marketing to host 10.0.100.15 on destination port range 5000-5100.",
+    "expected_source_vlan": 20,
+    "expected_destination_vlan": 100,
+    "expected_source_endpoint": {
+      "type": "subnet",
+      "address": "10.20.20.0/24"
+    },
+    "expected_destination_endpoint": {
+      "type": "host",
+      "address": "10.0.100.15"
+    },
+    "expected_direction": "one_way",
+    "expected_protocol": "udp",
+    "expected_destination_port": {
+      "operator": "range",
+      "start": 5000,
+      "end": 5100
+    }
+  }
+]

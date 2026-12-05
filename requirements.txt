@@ -1,0 +1,5 @@
+streamlit>=1.32
+requests>=2.31
+graphviz>=0.20
+pybatfish>=0.36
+pandas>=2.0

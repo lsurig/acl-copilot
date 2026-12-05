@@ -1,0 +1,285 @@
+ACL COPILOT — PROJECT HANDOVER
+Snapshot date: 2026-12-05 (updated after the Hugging Face deployment files and the tests/ folder move)
+Package: acl-copilot-tests-folder.zip (supersedes acl-copilot-full-application-2026-12-05.zip)
+Project root inside ZIP: acl-copilot/
+
+PURPOSE
+=======
+ACL Copilot is an educational proof of concept that translates a network operator's natural-language firewall request into a constrained policy, generates a candidate Arista EOS ACL configuration, and validates the candidate with Batfish before accepting it into the current Streamlit session.
+
+This is NOT a production firewall manager. It does not connect to, configure, or deploy changes to physical network devices. Policy records and accepted candidate configuration are held in Streamlit session state only; there is no persistence, device deployment, or automatic export.
+
+CURRENT SNAPSHOT / VERIFICATION
+===============================
+The package contains the full application plus, since the previous snapshot:
+  - Hugging Face Docker Space files (Dockerfile, start.sh, .dockerignore, .gitattributes) and a Space settings block at the top of README.md;
+  - environment-variable configuration for the Ollama URL/model and the app mode (see RUNTIME CONFIGURATION);
+  - the Batfish base image pinned by digest;
+  - 7 new tests in tests/test_runtime_config.py;
+  - all tests moved from the project root into tests/.
+
+Verified on 2026-12-05:
+  python -m unittest discover        (packaging environment, no Batfish)
+  Result: Ran 328 tests; OK (skipped=5).
+
+  python -m unittest -v tests.test_batfish_live_parse   (user's machine, Batfish running)
+  Result: Ran 5 tests; OK. Run against the pinned image batfish/allinone:test-2026.12.04.3957
+  (before the tests/ move, as test_batfish_live_parse; the test code itself is unchanged).
+
+The five skipped tests in the offline run are the live Batfish/parser tests; they skip when the Batfish API is not reachable. The offline suite uses fixtures/mocks and needs neither Ollama nor Batfish.
+
+Not yet verified: a full 328-test run with Batfish reachable (expected 0 skipped), and a successful `docker build` / `docker run` of the Space image with the current Dockerfile.
+
+ARCHITECTURE
+============
+Request flow:
+  1. Streamlit collects a natural-language request.
+  2. Ollama interprets it into structured JSON.
+  3. Python validates the schema, endpoint inventory, direction, protocol, ports and request-selector coverage.
+  4. The ACL generator builds a candidate from the immutable baseline Arista EOS configuration.
+  5. Batfish loads a temporary snapshot containing the candidate configurations and checks policy behaviour and collateral changes.
+  6. Only a passing cumulative candidate is committed to Streamlit session state.
+
+Interpretation modes in evaluation:
+  - LLM: model interpretation, then deterministic validation; no silent regex fallback.
+  - Regex: deterministic parser baseline.
+  - Hybrid: LLM is primary and regex is a semantic cross-check. Disagreements or incomplete interpretation require explicit user confirmation/clarification.
+
+The Streamlit app currently defaults to hybrid interpretation mode.
+
+KEY MODULES
+===========
+  app.py                 Streamlit UI, request/clarification flow, session policy lifecycle, Batfish result display.
+  llm.py                 Ollama API call, system prompt, JSON schema, LLM/regex/hybrid interpretation and clarification resolution.
+  endpoint_intent.py     Deterministic endpoint extraction / intent support.
+  endpoint_utils.py      Canonical endpoint parsing and inventory-based endpoint validation.
+  traffic_selector.py    Protocol/port parsing and request-to-selector coverage guards.
+  acl_generator.py       Candidate Arista EOS ACL rule insertion and policy ordering.
+  batfish_validator.py   Candidate snapshots, Batfish queries, expected-policy and collateral checks, config diff generation.
+  inventory.py           VLAN/subnet/gateway/ACL inventory and baseline snapshot paths.
+  policy_session.py      In-memory policy record handling and duplicate/removal helpers.
+  topology.py            Streamlit Graphviz topology drawing.
+  evaluation.py          Frozen/held-out evaluation runner and scoring.
+  check_ospf.py          Optional live OSPF checks.
+  negative_batfish_test.py  Deliberately overbroad candidate used to demonstrate collateral-change rejection.
+  network/snapshot/      Active baseline snapshot for Batfish.
+  data/                  Frozen, held-out and legacy/regression intent data.
+  results/               Consolidated evaluation CSVs and reports.
+  tests/                 Automated unit/regression tests and optional live Batfish tests (tests/test_*.py).
+  Dockerfile, start.sh   Hugging Face Docker Space: Batfish + Ollama + Streamlit in one container.
+  .dockerignore          Keeps results/, docs/, tests/ and local files out of the image.
+  .gitattributes         Forces LF line endings for start.sh and Dockerfile (Windows checkouts).
+
+IMPLEMENTED NETWORK MODEL
+=========================
+Active Batfish snapshot contains four Arista EOS devices:
+  - core-sw01
+  - core-sw02
+  - dist-sw01
+  - dist-sw02
+
+The four devices have six routed point-to-point links and OSPF process 1 in area 0. dist-sw01 is the policy enforcement point and owns all departmental/server SVIs and ingress ACLs. dist-sw02 is routed transit/alternate-path only; it has no departmental/server SVIs or ACL policy enforcement. There is no redundant first-hop gateway arrangement in this model.
+
+Configured endpoint segments:
+  Finance:   VLAN 10, 10.10.10.0/24, gateway 10.10.10.1, ACL FINANCE_IN
+  Marketing: VLAN 20, 10.20.20.0/24, gateway 10.20.20.1, ACL MARKETING_IN
+  Sales:     VLAN 30, 10.30.30.0/24, gateway 10.30.30.1, ACL SALES_IN
+  IT:        VLAN 40, 10.40.40.0/24, gateway 10.40.40.1, ACL IT_IN
+  Servers:   VLAN 100, 10.0.100.0/24, gateway 10.0.100.1, ACL SERVER_IN
+
+Access switches are design-only in the topology diagram, not configured Batfish nodes:
+  - access-sw01: Finance + Marketing
+  - access-sw02: Sales
+  - access-sw03: IT
+
+The ASA/perimeter firewall, ISP, DMZ, public/Internet systems, access switches and endpoint hosts are planned/contextual drawing elements only; they are not fully modelled in the active Batfish snapshot. The optional differential end-to-end reachability check is disabled by default because endpoint/access-device links are not modelled.
+
+SUPPORTED POLICY SCOPE
+======================
+- Actions: block (EOS deny) and allow (EOS permit).
+- Endpoints: usable IPv4 host addresses within configured segments, or one of the exact configured department/server /24 subnets.
+- Direction: one-way and bidirectional; bidirectional generates two complementary ingress ACL rules and validates both legs.
+- Protocols: ip (all IP), tcp, udp, icmp (all ICMP).
+- TCP/UDP: optional exact source port, exact destination port, or inclusive range for either/both roles. Numeric port requests must identify source/destination role; ambiguous role is clarified, not guessed.
+- The same selector is applied to both legs of a bidirectional policy. Port roles are not swapped on the reverse leg; the ACL is stateless.
+- Named service aliases (SSH, HTTPS, DNS, RDP, web, etc.), IPv6, same-VLAN host-to-host policies, ICMP type/code matching, multiple protocols in one selector, arbitrary/overlapping unconfigured subnets, Internet and DMZ policies are not supported.
+- Deterministic selector-coverage checks guard against the model silently broadening or changing the user's requested protocol/port scope.
+
+NETWORK ENDPOINT SAFETY
+=======================
+Deterministic endpoint checks reject:
+- Configured SVI/default-gateway addresses when used as individual host endpoints, including /32 notation.
+- Network and broadcast addresses as host endpoints.
+- Hosts outside configured segments and arbitrary/partially overlapping CIDRs.
+- Same-VLAN host pairs, because SVI ingress ACLs do not control direct Layer-2 traffic between hosts in the same VLAN.
+
+Exact configured subnet endpoints remain allowed even though they contain the gateway address. The guard applies only when an SVI gateway is represented as an individual host. Inventory gateway values have a regression test against the SVI addresses in network/snapshot/configs/dist-sw01.cfg.
+
+CONFIGURATION GENERATION / VALIDATION
+=====================================
+The ACL generator edits the relevant named ACL block in memory, inserting permit/deny rules in the correct order. It may resequence ACL entries if there is no sequence-number gap. Duplicate or already-covered rules can result in no effective line change.
+
+Although rule insertion is incremental at the ACL-text level, the result passed to Batfish is a COMPLETE candidate device configuration. Batfish validation copies the baseline snapshot to a temporary snapshot, writes the complete candidate configuration(s) into the temporary snapshot, loads and checks that snapshot, and removes temporary files afterwards. The immutable baseline files are not changed.
+
+Multiple accepted policies are always rebuilt and validated cumulatively from the immutable baseline. Removing a policy rebuilds the candidate from the baseline plus the remaining policy records; it does not try to surgically delete a previously inserted ACL line.
+
+The latest UI behaviour after successful validation:
+  - Shows “Configuration changes (baseline → validated candidate)” as a unified diff, per affected device, with added/removed line counts.
+  - Added lines are prefixed with +; removed lines with -.
+  - Shows the existing rule insertion summary and Batfish checks.
+  - Keeps the existing “View cumulative candidate EOS configuration” expander functional; it still displays the complete cumulative candidate configuration.
+  - Does not remove policy add/remove/reset/session behaviour or the prior validation diagnostics.
+  - Failed candidates are not committed to the session.
+
+The diff is a presentation of the generated candidate compared with the relevant baseline; it does not replace full candidate generation or Batfish validation.
+
+LOCAL SETUP (WINDOWS / POWERSHELL)
+==================================
+Prerequisites:
+  - Python 3.10+ (the development environment used Python 3.13).
+  - Docker Desktop / Docker Engine.
+  - Ollama installed and running.
+  - Adequate local memory for the selected Ollama model plus Batfish.
+
+1. Start Batfish (use the same pinned image as the Dockerfile):
+   docker pull batfish/allinone:test-2026.12.04.3957
+   docker run --name batfish -d -p 9996:9996 -p 9997:9997 batfish/allinone:test-2026.12.04.3957
+
+   If the container already exists but is stopped:
+   docker start batfish
+
+2. Download/start the default Ollama model:
+   ollama pull llama3.2:3b
+
+   Optional comparison model used in evaluation:
+   ollama pull llama3.1:8b-instruct-q8_0
+
+   llm.py calls http://localhost:11434/api/chat unless OLLAMA_URL is set. Ollama must be reachable from the Streamlit host.
+
+3. From the project root (the directory containing app.py):
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+
+4. Start the UI:
+   streamlit run app.py
+
+5. Run tests (always from the project root; the tests live in tests/):
+   python -m unittest discover -v
+   python -m unittest -v tests.test_batfish_live_parse      (live Batfish tests only)
+
+   Running a test file directly (python tests\test_x.py) does not work; use the module form
+   python -m unittest tests.test_x.
+
+   Docker commands do not depend on the Python virtual environment; only the test and
+   Streamlit commands need the activated .venv.
+
+Dependencies in requirements.txt:
+  streamlit>=1.32
+  requests>=2.31
+  graphviz>=0.20
+  pybatfish>=0.36
+  pandas>=2.0
+
+Batfish host defaults to localhost in the UI and can be set via BATFISH_HOST for its initial value. The UI also provides an editable Batfish host field. The model field defaults to llm.DEFAULT_MODEL (llama3.2:3b unless OLLAMA_MODEL is set) and can be changed in the UI.
+
+RUNTIME CONFIGURATION
+=====================
+Environment variables (all optional locally; set in the Dockerfile for the Space):
+  OLLAMA_URL     Ollama chat endpoint. Default http://localhost:11434/api/chat (llm.FALLBACK_OLLAMA_URL).
+  OLLAMA_MODEL   Model name. Default llama3.2:3b (llm.FALLBACK_MODEL). Read by llm.DEFAULT_MODEL, so it
+                 also changes evaluation.py's default model; an explicit --model still wins.
+  APP_MODE       hybrid (default), llm or regex. regex hides the model field and needs no Ollama server.
+  HOSTED_NOTE    Optional sidebar warning text (used by the Space for the latency note).
+  BATFISH_HOST   Initial value of the Batfish host field. Default localhost.
+
+Blank values fall back to the defaults. tests/test_runtime_config.py checks the defaults, the
+overrides, that the Dockerfile's ARG OLLAMA_MODEL equals llm.FALLBACK_MODEL, and that the base image
+stays pinned by digest.
+
+Graphviz: topology.py passes a DOT string to st.graphviz_chart, which Streamlit renders in the
+browser. No module renders Graphviz on the server, so the container needs no system Graphviz
+executable (a test guards this). The Python graphviz package is installed only because it is listed
+in requirements.txt.
+
+EVALUATION SNAPSHOT
+===================
+Frozen benchmark: 20 intents (12 ready, 4 clarification_required, 4 unsupported).
+Held-out set: 10 additional requests (5 ready, 2 clarification, 3 unsupported). It is a preliminary generalisation check, not a statistically reliable estimate.
+
+Reported promptfix_v1 frozen results:
+  Llama 3.2:3B — LLM 16/20 (80%); Hybrid 16/20 (80%).
+  Llama 3.1:8B-instruct — LLM 14/20 (70%); Hybrid 14/20 (70%).
+  Regex — 18/20 (90%).
+
+Reported promptfix_v1 held-out results:
+  Llama 3.2:3B — LLM 4/10 (40%); Hybrid 4/10 (40%).
+  Llama 3.1:8B-instruct — LLM 6/10 (60%); Hybrid 5/10 (50%).
+  Regex — 7/10 (70%).
+
+Caveats:
+- The original prompt included the exact frozen R06 request as a few-shot example, so the original-prompt score for that case is contaminated by leakage.
+- promptfix_v1 removed the exact wording but still contains a related Servers-to-IT example; do not describe the Servers-as-source pattern as entirely example-free.
+- The held-out sample has only ten cases; avoid broad generalisation claims.
+- H04 is an example where 8B LLM-only interpretation succeeded while hybrid asked for confirmation because regex did not produce the same ready interpretation.
+- Saved evaluation outputs and scoring details are under results/ and data/.
+
+IMPORTANT README / DOC STATUS
+=============================
+README.md changes since the endpoint-safety documentation update were limited to:
+  - the Hugging Face Space settings block (YAML front matter) at the very top, required for the Space build;
+  - two layout lines and the live-test command updated for the tests/ folder;
+  - docs/IP_ADDRESS_PLAN.md: the same live-test command update.
+
+Still stale in README.md: the test-status sentence says 315 tests passed / 5 skipped (actual: 328 / 5 offline), the example workflow text predates the Streamlit config-diff presentation, and the deployment status line and hosted-demo description are not yet written. Update these in a separate, explicit documentation change.
+
+DEPLOYMENT STATUS
+=================
+Prepared, not yet deployed. The repository doubles as a Hugging Face Docker Space (SDK docker, app_port 7860). One container runs:
+  - the Batfish server and its matching pybatfish client from the base image
+    batfish/allinone:test-2026.12.04.3957@sha256:646d8a182367070f9601351027af2017b8e429a73aba6c4be765882b1389e699
+    (pinned by digest; batfish/allinone publishes only nightly test-* builds plus latest);
+  - Ollama with llama3.2:3b downloaded into the image at build time;
+  - the Streamlit app in hybrid mode.
+start.sh starts Batfish and Ollama, waits for ports 9996 and 11434, warms up the model (num_ctx 8192, matching llm.py) and starts Streamlit with the Python that has pybatfish (path saved in /etc/acl-copilot-python at build time).
+
+Build history: the first build failed because the base image's venv had no pip; the Dockerfile now locates the Python that can import pybatfish, bootstraps pip if needed, and installs requirements.txt into it. The fixed Dockerfile has not yet been built successfully.
+
+Local test of the Space image:
+  docker stop batfish                 (avoid two Batfish servers competing for memory)
+  docker build -t acl-copilot .
+  docker run --rm -p 7860:7860 acl-copilot
+  then open http://localhost:7860 after "Batfish is listening on 9996."
+
+Hosted copy expectations: shared CPU, so the LLM step is slower than the local evaluation (roughly 10-60 s per request); free Spaces sleep after inactivity. Evaluation results come from local runs, not from the Space. GitHub Pages and Vercel cannot host this runtime.
+
+To change the Batfish version: update ARG BATFISH_IMAGE (tag and digest), rebuild, and re-run the live Batfish tests against the same image.
+
+CODING-AGENT / FUTURE-CHAT INSTRUCTIONS
+=======================================
+Treat this ZIP as the current project snapshot. Start by reading this handover, README.md, docs/TARGET_TOPOLOGY.md, docs/IP_ADDRESS_PLAN.md and docs/EVALUATION_DATASET.md before making changes.
+
+Preserve these working rules:
+1. Make small, targeted changes. Do not refactor unrelated modules or change architecture unless explicitly requested.
+2. Do not remove any current Streamlit UI functionality. In particular, keep the full “View cumulative candidate EOS configuration” expander, policy management, validation diagnostics, rule insertion summary and request/clarification workflow.
+3. Keep the validated-candidate diff in the post-validation results area. Do not replace full candidate generation with a patch-only representation.
+4. Do not modify README.md or other documentation unless the user specifically asks for documentation changes. If asked, update stale test-count and UI descriptions accurately.
+5. Never modify the immutable baseline as a side effect of candidate generation or tests.
+6. Do not imply that anything is deployed to network equipment. The tool is a local PoC and accepted policies exist only in the Streamlit session.
+7. Preserve the explicit implemented-vs-planned network boundary in topology, docs and claims.
+8. For code changes, add or update targeted regression tests and run `python -m unittest discover -v` from the project root. Report the exact result, including skipped tests; do not claim tests passed without running them.
+9. Live Batfish validation is distinct from the offline test suite. When live behaviour matters, ensure Docker Batfish is running, run the live tests, and clearly report whether they executed or skipped.
+10. The user works incrementally and often applies patch ZIPs locally. Avoid bundling or changing unrelated files, and provide a clear inventory of changed files when creating a patch.
+
+OPEN FOLLOW-UPS (NOT COMPLETED)
+===============================
+- Build and run the Space image locally; then create the Hugging Face Space, push, and record the Space URL in README.md.
+- Run the full suite once with Batfish reachable and save it as results/test_output.txt (expected: 328 tests, 0 skipped).
+- Separately requested README update: test count (328), config-diff UI description, deployment status and hosted-demo section, tested Batfish image tag.
+- Demo video, policy persistence/audit trail, approval workflow, rollback, and real-device deployment are not implemented. Do not represent them as completed.
+- Continue only with the next task the user explicitly prioritises; there is no need to refactor the current architecture just to resume work.
+
+STARTING A FRESH GPT / CODING-AGENT SESSION
+==========================================
+Attach this handover file and acl-copilot-tests-folder.zip. Instruct the agent to read the handover first, inspect the packaged source files, preserve the stated boundaries and preferences, and ask for the next specific task only if it is not already provided. The project root is the `acl-copilot/` directory inside the ZIP.
