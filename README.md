@@ -320,7 +320,7 @@ One container runs the complete stack:
 - Ollama, with `llama3.2:3b` downloaded into the image at build time;
 - the Streamlit app in hybrid mode on port 7860.
 
-`start.sh` starts Batfish and Ollama, waits until ports 9996 and 11434 answer, warms up the model with the same context size as `llm.py`, and then starts Streamlit. The Graphviz topology is rendered by Streamlit in the browser, so the image needs no system Graphviz package.
+`start.sh` starts Batfish and Ollama, waits until ports 9996 and 11434 answer, initiates model warm-up in the background with the same context size as `llm.py`, and then starts Streamlit. The script does not wait for model warm-up to finish before starting the UI. The Graphviz topology is rendered by Streamlit in the browser, so the image needs no system Graphviz package.
 
 Build and run the same image locally (stop a local Batfish container first so the two do not compete for memory):
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Start Batfish and (unless APP_MODE=regex) Ollama in the background, wait for
-# both, warm up the model, then run Streamlit in the foreground.
+# Start Batfish and (unless APP_MODE=regex) Ollama, wait for their ports,
+# initiate model warm-up in the background, then run Streamlit in the foreground.
 set -uo pipefail
-
 wait_for_port() {  # name, port, pid, tries
     local name="$1" port="$2" pid="$3" tries="$4"
     for _ in $(seq 1 "$tries"); do
@@ -16,9 +15,9 @@ wait_for_port() {  # name, port, pid, tries
         fi
         sleep 2
     done
-    echo "WARNING: $name did not open port $port in time; continuing." >&2
+    echo "ERROR: $name did not open port $port within the startup timeout." >&2
+    return 1
 }
-
 # --- Batfish ------------------------------------------------------------------
 JAR="$(find / -maxdepth 3 -name allinone-bundle.jar -not -path '/proc/*' 2>/dev/null | head -n 1)"
 if [ -z "$JAR" ]; then
@@ -27,7 +26,6 @@ if [ -z "$JAR" ]; then
 fi
 BF_DIR="$(dirname "$JAR")"
 mkdir -p /data/containers
-
 echo "Starting Batfish from $BF_DIR ..."
 (
     cd "$BF_DIR" && exec java \
@@ -42,7 +40,6 @@ echo "Starting Batfish from $BF_DIR ..."
         -coordinatorargs "-templatedirs questions -containerslocation /data/containers"
 ) &
 BF_PID=$!
-
 # --- Ollama -------------------------------------------------------------------
 if [ "${APP_MODE:-hybrid}" != "regex" ]; then
     echo "Starting Ollama ..."
@@ -55,7 +52,6 @@ if [ "${APP_MODE:-hybrid}" != "regex" ]; then
         -d "{\"model\": \"${OLLAMA_MODEL:-llama3.2:3b}\", \"prompt\": \"ok\", \"stream\": false, \"options\": {\"num_ctx\": 8192}}" \
         > /dev/null 2>&1 &
 fi
-
 wait_for_port "Batfish" 9996 "$BF_PID" 120 || exit 1
 
 cd /app

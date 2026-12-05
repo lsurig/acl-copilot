@@ -1,7 +1,6 @@
 ACL COPILOT — PROJECT HANDOVER
 Snapshot date: 2026-12-05 (updated after the Hugging Face deployment, the tests/ folder move and the README update)
-Package: acl-copilot-tests-folder.zip (supersedes acl-copilot-full-application-2026-12-05.zip)
-Project root inside ZIP: acl-copilot/
+Canonical source: https://github.com/lsurig/acl-copilot (branch main); Hugging Face Space remote: https://huggingface.co/spaces/lsurig/acl-copilot
 
 PURPOSE
 =======
@@ -237,6 +236,8 @@ Caveats:
 
 IMPORTANT README / DOC STATUS
 =============================
+README.md and HANDOVER.txt were committed to GitHub main by the user. The canonical source is the GitHub repository's main branch (https://github.com/lsurig/acl-copilot). Patch ZIPs exchanged during development contain only changed files and are not full snapshots. The Hugging Face Space is a separate Git remote; a commit on GitHub does not by itself mean the same commit was pushed to the Space.
+
 README.md was updated on 2026-12-05 at the user's explicit request. It now covers:
   - project status: hosted Space URL and the 328-test result;
   - repository table: Dockerfile, start.sh, .dockerignore, .gitattributes;
@@ -258,8 +259,7 @@ DEPLOYMENT STATUS
 Deployed and verified on 2026-12-05 (see CURRENT SNAPSHOT / VERIFICATION).
   GitHub repository:  https://github.com/lsurig/acl-copilot   (remote "origin")
   Hugging Face Space: https://huggingface.co/spaces/lsurig/acl-copilot   (remote "space")
-Push to both after changes: git push origin main ; git push space main
-The Space rebuilds automatically on every push to "space".
+For code or deployment changes intended for both destinations, push the relevant commit to both remotes: git push origin main ; git push space main. The Space rebuilds automatically on every push to "space".
 
 Hosting account notes:
   - Docker Spaces on CPU basic currently require Hugging Face PRO (about $9/month). The user bought one
@@ -275,7 +275,7 @@ The repository doubles as a Hugging Face Docker Space (SDK docker, app_port 7860
     (pinned by digest; batfish/allinone publishes only nightly test-* builds plus latest);
   - Ollama with llama3.2:3b downloaded into the image at build time;
   - the Streamlit app in hybrid mode.
-start.sh starts Batfish and Ollama, waits for ports 9996 and 11434, warms up the model (num_ctx 8192, matching llm.py) and starts Streamlit with the Python that has pybatfish (path saved in /etc/acl-copilot-python at build time).
+start.sh starts Batfish and Ollama, waits for ports 9996 and 11434, initiates model warm-up in the background (num_ctx 8192, matching llm.py), and starts Streamlit without waiting for that warm-up request to finish. Streamlit uses the Python that has pybatfish (path saved in /etc/acl-copilot-python at build time).
 
 Build history: the first build failed because the base image's venv had no pip; the Dockerfile now locates the Python that can import pybatfish, bootstraps pip if needed, and installs requirements.txt into it. The fixed Dockerfile builds locally and on Hugging Face.
 
@@ -291,7 +291,7 @@ To change the Batfish version: update ARG BATFISH_IMAGE (tag and digest), rebuil
 
 CODING-AGENT / FUTURE-CHAT INSTRUCTIONS
 =======================================
-Treat this ZIP as the current project snapshot. Start by reading this handover, README.md, docs/TARGET_TOPOLOGY.md, docs/IP_ADDRESS_PLAN.md and docs/EVALUATION_DATASET.md before making changes.
+Clone the canonical GitHub repository (main branch) to obtain the current project source. Start by reading this handover, README.md, docs/TARGET_TOPOLOGY.md, docs/IP_ADDRESS_PLAN.md and docs/EVALUATION_DATASET.md before making changes.
 
 Preserve these working rules:
 1. Make small, targeted changes. Do not refactor unrelated modules or change architecture unless explicitly requested.
@@ -307,7 +307,7 @@ Preserve these working rules:
 
 OPEN FOLLOW-UPS (NOT COMPLETED)
 ===============================
-- Push the README/HANDOVER update to both remotes.
+- If the Hugging Face Space should display the latest README/HANDOVER content, verify that the documentation commit was also pushed to the `space` remote; the GitHub commit alone does not establish this.
 - Add the MIT LICENSE file to the repository (GitHub: Add file -> Create new file -> LICENSE, MIT template; then git pull locally).
 - Add the Space URL to the GitHub repository's About section; the GitHub description still says "Firewall Policy Generation".
 - Record the demo video and add its link to README.md (Live demo and repository links).
@@ -318,4 +318,4 @@ OPEN FOLLOW-UPS (NOT COMPLETED)
 
 STARTING A FRESH GPT / CODING-AGENT SESSION
 ==========================================
-Attach this handover file and acl-copilot-tests-folder.zip. Instruct the agent to read the handover first, inspect the packaged source files, preserve the stated boundaries and preferences, and ask for the next specific task only if it is not already provided. The project root is the `acl-copilot/` directory inside the ZIP.
+Clone https://github.com/lsurig/acl-copilot (branch main) and provide this handover file as context. Instruct the agent to read the handover first, inspect the repository source, preserve the stated boundaries and preferences, and ask for the next specific task only if it is not already provided.
