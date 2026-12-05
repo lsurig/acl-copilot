@@ -15,4 +15,7 @@ evaluation_results*.csv
 .idea/
 .DS_Store
 Thumbs.db
+
+# Private development notes
 HANDOVER.txt
+PATCH_NOTES.txt
