@@ -33,7 +33,8 @@ This is an academic PoC. It does **not** connect to, configure, or deploy change
 - **Network analysis:** Batfish / pybatfish
 - **Implemented network snapshot:** four Arista EOS core/distribution switches, six routed links and OSPF area 0
 - **Evaluation:** frozen 20-intent benchmark plus a separate 10-intent held-out set
-- **Deployment:** local development setup in this repository; a public hosted deployment still needs to be configured with secure remote Ollama and Batfish services.
+- **Deployment:** hosted demo on a Hugging Face Docker Space, <https://huggingface.co/spaces/lsurig/acl-copilot>, running Batfish, Ollama (`llama3.2:3b`) and the app in one container (see [6.6](#66-hosted-deployment-hugging-face-space)); the same code also runs locally.
+- **Tests:** 328 automated tests, all passing with the live Batfish tests included (see [section 8](#8-tests-and-verification)).
 
 ## 1. Architecture
 
@@ -212,6 +213,8 @@ The Python modules stay in the repository root (the evaluation scripts and snaps
 | `docs/TARGET_TOPOLOGY.md`, `docs/IP_ADDRESS_PLAN.md` | Network design and implemented/planned boundary |
 | `docs/EVALUATION_DATASET.md` | Evaluation dataset design |
 | `docs/development-notes/` | Prompt-fix and project change notes from development |
+| `Dockerfile`, `start.sh` | Hosted container: Batfish + Ollama + Streamlit (see 6.6) |
+| `.dockerignore`, `.gitattributes` | Image contents; LF line endings for `start.sh`; Git LFS for images |
 
 ## 6. Local installation and use
 
@@ -226,14 +229,16 @@ The tested development setup used Windows, Python 3.13 and Docker Desktop. The c
 
 ### 6.1 Start Batfish
 
-Pull and start the Batfish all-in-one container:
+Pull and start the Batfish all-in-one container. Use the same pinned image as the `Dockerfile`; it is the version the live tests were run against:
 
 ```powershell
-docker pull batfish/allinone
+docker pull batfish/allinone:test-2026.12.04.3957
 docker run --name batfish -d `
-  -p 8888:8888 -p 9996:9996 -p 9997:9997 `
-  batfish/allinone
+  -p 9996:9996 -p 9997:9997 `
+  batfish/allinone:test-2026.12.04.3957
 ```
+
+`batfish/allinone` publishes only nightly `test-*` builds plus `latest`. Pinning one build keeps the parser behaviour reproducible.
 
 If the container already exists and is stopped, start it with:
 
@@ -257,7 +262,7 @@ For the model comparison in the evaluation, the second model was:
 ollama pull llama3.1:8b-instruct-q8_0
 ```
 
-Verify the installed models with `ollama list`. The current `llm.py` calls the Ollama chat API at `http://localhost:11434/api/chat`. The Ollama service therefore needs to be reachable from the machine running Streamlit.
+Verify the installed models with `ollama list`. By default `llm.py` calls the Ollama chat API at `http://localhost:11434/api/chat`; the `OLLAMA_URL` environment variable overrides it. The Ollama service needs to be reachable from the machine running Streamlit.
 
 ### 6.3 Create the Python environment
 
@@ -284,16 +289,55 @@ streamlit run app.py
 
 The browser opens the Streamlit application. The sidebar allows the Ollama model and Batfish host to be selected. The default interpretation mode is hybrid.
 
+Optional environment variables (none are needed for a local run):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OLLAMA_URL` | `http://localhost:11434/api/chat` | Ollama chat endpoint |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Default model in the UI; also the default model of `evaluation.py` (an explicit `--model` still wins) |
+| `APP_MODE` | `hybrid` | `hybrid`, `llm` or `regex`; `regex` needs no Ollama server and hides the model field |
+| `BATFISH_HOST` | `localhost` | Initial value of the Batfish host field |
+| `HOSTED_NOTE` | not set | Optional sidebar note (used by the hosted copy for its latency warning) |
+
 ### 6.5 Example workflow
 
 1. Enter a request, for example: `Block traffic from Marketing to the server subnet`.
 2. Select **Interpret request**.
 3. Review the structured intent. If the wording is incomplete or ambiguous, answer the clarification request. If LLM and regex disagree, explicitly select the interpretation you intend.
 4. Select **Add policy and validate complete session** to confirm the displayed intent and validate the cumulative session candidate.
-5. Review the Batfish checks. The EOS candidate configuration is shown only when the required validation checks pass.
+5. Review the Batfish checks. When all required checks pass, the app shows **Configuration changes (baseline → validated candidate)**: a unified diff per affected device, with added (`+`) and removed (`-`) line counts, followed by the rule-insertion summary. The complete cumulative candidate remains available in the **View cumulative candidate EOS configuration** expander. A candidate that fails a check is not added to the session.
 6. Add further policies, remove a selected policy, or clear the in-memory session collection as needed.
 
 The candidate is not deployed to a device. It is an analysed configuration shown for inspection.
+
+### 6.6 Hosted deployment (Hugging Face Space)
+
+The repository doubles as a Hugging Face Docker Space: <https://huggingface.co/spaces/lsurig/acl-copilot>. The YAML block at the top of this README configures it (`sdk: docker`, `app_port: 7860`).
+
+One container runs the complete stack:
+
+- the Batfish server and its matching pybatfish client, from the pinned base image `batfish/allinone:test-2026.12.04.3957` (pinned by digest in the `Dockerfile`);
+- Ollama, with `llama3.2:3b` downloaded into the image at build time;
+- the Streamlit app in hybrid mode on port 7860.
+
+`start.sh` starts Batfish and Ollama, waits until ports 9996 and 11434 answer, warms up the model with the same context size as `llm.py`, and then starts Streamlit. The Graphviz topology is rendered by Streamlit in the browser, so the image needs no system Graphviz package.
+
+Build and run the same image locally (stop a local Batfish container first so the two do not compete for memory):
+
+```powershell
+docker stop batfish
+docker build -t acl-copilot .
+docker run --rm -p 7860:7860 acl-copilot
+```
+
+Verified on 2026-12-05: the Space built from this repository, started all three services in under a minute, and validated a policy end to end (Marketing → Servers block: one `deny` line inserted into `MARKETING_IN`, all three Batfish checks passed).
+
+Notes on the hosted copy:
+
+- It runs on Hugging Face's shared **CPU basic** hardware, so the LLM step is much slower than on a local machine; a request can take a minute or more, especially the first one after the Space wakes up. Free-tier Spaces sleep after a period of inactivity.
+- Docker Spaces on CPU basic currently require a Hugging Face PRO subscription.
+- The hosted app has no authentication; each visitor's policies exist only in their own Streamlit session.
+- The evaluation results in this repository come from local runs, not from the hosted copy.
 
 ## 7. Evaluation methodology and results
 
@@ -387,7 +431,15 @@ Run the offline unit/regression suite from the repository root:
 python -m unittest discover -v
 ```
 
-The latest full offline suite after adding the network-aware endpoint sanity checks completed with **315 tests passing and 5 skipped**. Live Batfish/parser smoke tests skip when the Batfish service is not reachable; the offline tests use fixtures/mocks and do not require Ollama or Batfish.
+The current suite has **328 tests**. With the pinned Batfish container running, all 328 pass with none skipped; the recorded run is in `results/test_output.txt`. Without Batfish, the five live Batfish/parser tests skip (`OK (skipped=5)`); the other tests use fixtures/mocks and need neither Ollama nor Batfish.
+
+To save a clean copy of the output on Windows, let `cmd` do the redirect (PowerShell wraps unittest's stderr in error records):
+
+```powershell
+cmd /c "python -m unittest discover -v > results\test_output.txt 2>&1"
+```
+
+The `[llm/...] success=...` lines at the end of the output come from evaluation-runner tests with mocked models; the `success=False` lines are deliberate failure-case tests.
 
 For live Batfish checks, with the local service running:
 
@@ -406,7 +458,7 @@ python .\negative_batfish_test.py
 ### AI tools used
 
 - **ChatGPT:** used as a development copilot for architecture discussion, implementation planning, code review, debugging, test design, interpreting evaluation runs and documentation.
-- **Claude:** used as an additional reviewer for prompt/evaluation diagnosis and alternative design feedback. Its suggestions were checked against the source, logs and benchmark results rather than accepted automatically.
+- **Claude:** used as an additional reviewer for prompt/evaluation diagnosis and alternative design feedback, for refactoring prompts given to the coding agent, and for the Docker/Hugging Face deployment files. Its suggestions were checked against the source, logs and benchmark results rather than accepted automatically.
 - **Ollama:** used for local runtime inference. `llama3.2:3b` was the default/primary comparison model; `llama3.1:8b-instruct-q8_0` was evaluated as a second model.
 
 No AI assistant directly deploys a configuration to a network device. The LLM only proposes a structured intent; deterministic code and Batfish form the validation boundary.
@@ -434,6 +486,7 @@ Few-shot examples demonstrate ready, clarification and unsupported outcomes. The
 - Prompt review found and corrected the R06 few-shot leakage and the plain-text example formatting.
 - Evaluator review found that bidirectional endpoint order should not affect scoring, while one-way direction must remain strict. Regression tests were added and all saved datasets were rescored.
 - The benchmark's U01 allow-policy expectation was not changed to fit the implementation; it is retained and documented as a scope mismatch.
+- Deployment needed several manual fixes: Batfish reported the earlier MLAG/VARP configurations as partially unrecognised, so the snapshot was rebuilt with routed links and OSPF; the first container build failed because the Batfish base image's Python environment had no `pip`; the Ollama URL and model were made configurable so the code and the `Dockerfile` share one default; and the Batfish image was pinned to the build the live tests passed against.
 
 ### Lessons learned
 
@@ -445,6 +498,7 @@ Few-shot examples demonstrate ready, clarification and unsupported outcomes. The
 6. **A generated rule is not proof of a correct policy.** Batfish must check the intended traffic and collateral effects against the baseline. The overbroad negative test demonstrates why checking only for a deny result is insufficient.
 7. **Evaluation code is part of the experiment.** The bidirectional scoring correction prevents endpoint-label ordering from being mistaken for a semantic error.
 8. **A valid IP address is not necessarily a valid network endpoint.** The model may correctly extract an address while the operator has accidentally specified a router SVI. Inventory-based checks should reject such endpoint mistakes before ACL generation; Batfish validates candidate behaviour, but it does not infer that the operator meant a workstation rather than a gateway.
+9. **Hosting a validation toolchain is a deployment project of its own.** Batfish and a local LLM need a long-running container with several gigabytes of memory, which rules out static hosting and serverless platforms; the base image had to be pinned so that a nightly Batfish build cannot silently change parser behaviour.
 
 ## 10. Limitations and future work
 
@@ -452,7 +506,7 @@ Few-shot examples demonstrate ready, clarification and unsupported outcomes. The
 - There is one departmental/server SVI gateway and ACL enforcement point (`dist-sw01`); first-hop gateway redundancy is not modelled.
 - The application supports a bounded IPv4 policy vocabulary, not arbitrary firewall language or all vendor ACL dialects.
 - Same-VLAN host traffic, IPv6, named service resolution, ICMP subtype matching, stateful session semantics and multiple-protocol compound requests are outside scope.
-- The current app is a local PoC. It assumes Ollama at `localhost:11434` and a reachable Batfish service. A public deployment needs secured remote backend services, resource planning, authentication and service configuration; simply hosting the Streamlit files on a static site is insufficient.
+- The hosted copy is a demonstration: shared CPU (slow LLM step), no authentication, no rate limiting, and one in-memory policy session per visitor. A production service would need authentication, resource planning and persistent, audited policy storage.
 - No policy persistence, audit database, role-based approval workflow, rollback orchestration or device deployment is implemented.
 - The evaluation sets are small and manually authored. The held-out set is a preliminary check, not statistical proof of generalisation or operational safety.
 
@@ -467,8 +521,6 @@ Few-shot examples demonstrate ready, clarification and unsupported outcomes. The
 
 ## Live demo and repository links
 
-These links should be filled in after the repository is made public and a hosted application is configured:
-
-- **Public Git repository:** _to be added_
-- **Deployed application:** _to be added_
-- **Demo video:** _optional; to be added_
+- **Public Git repository:** <https://github.com/lsurig/acl-copilot>
+- **Deployed application:** <https://huggingface.co/spaces/lsurig/acl-copilot>
+- **Demo video:** _to be added_

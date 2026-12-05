@@ -1,5 +1,5 @@
 ACL COPILOT — PROJECT HANDOVER
-Snapshot date: 2026-12-05 (updated after the Hugging Face deployment files and the tests/ folder move)
+Snapshot date: 2026-12-05 (updated after the Hugging Face deployment, the tests/ folder move and the README update)
 Package: acl-copilot-tests-folder.zip (supersedes acl-copilot-full-application-2026-12-05.zip)
 Project root inside ZIP: acl-copilot/
 
@@ -19,16 +19,26 @@ The package contains the full application plus, since the previous snapshot:
   - all tests moved from the project root into tests/.
 
 Verified on 2026-12-05:
-  python -m unittest discover        (packaging environment, no Batfish)
-  Result: Ran 328 tests; OK (skipped=5).
+  python -m unittest discover -v     (user's machine, fresh .venv, pinned Batfish container running)
+  Result: Ran 328 tests; OK; nothing skipped. Recorded in results/test_output.txt.
 
-  python -m unittest -v tests.test_batfish_live_parse   (user's machine, Batfish running)
-  Result: Ran 5 tests; OK. Run against the pinned image batfish/allinone:test-2026.12.04.3957
-  (before the tests/ move, as test_batfish_live_parse; the test code itself is unchanged).
+  python -m unittest discover        (without Batfish)
+  Result: Ran 328 tests; OK (skipped=5). The five skipped tests are the live Batfish/parser tests.
 
-The five skipped tests in the offline run are the live Batfish/parser tests; they skip when the Batfish API is not reachable. The offline suite uses fixtures/mocks and needs neither Ollama nor Batfish.
+  docker build / docker run of the Space image on the user's PC: built, started Batfish, Ollama and
+  Streamlit, and answered a request.
 
-Not yet verified: a full 328-test run with Batfish reachable (expected 0 skipped), and a successful `docker build` / `docker run` of the Space image with the current Dockerfile.
+  Hugging Face Space https://huggingface.co/spaces/lsurig/acl-copilot: built from the pushed repository,
+  started all three services in under a minute (Batfish 9996, Ollama 11434, Streamlit 7860), and
+  validated a policy end to end: "Marketing -> Servers" block, one line
+  "5 deny ip 10.20.20.0/24 10.0.100.0/24" inserted into MARKETING_IN above "10 permit ip any any",
+  all three Batfish checks passed, diff shown as 1 line added / 0 removed on dist-sw01.
+
+The offline suite uses fixtures/mocks and needs neither Ollama nor Batfish.
+
+Recording a clean test log on Windows: cmd /c "python -m unittest discover -v > results\test_output.txt 2>&1"
+(PowerShell's *> wraps unittest's stderr in NativeCommandError records and wraps long lines). The
+"[llm/...] success=..." lines at the end come from evaluation-runner tests with mocked models.
 
 ARCHITECTURE
 ============
@@ -227,16 +237,39 @@ Caveats:
 
 IMPORTANT README / DOC STATUS
 =============================
-README.md changes since the endpoint-safety documentation update were limited to:
-  - the Hugging Face Space settings block (YAML front matter) at the very top, required for the Space build;
-  - two layout lines and the live-test command updated for the tests/ folder;
-  - docs/IP_ADDRESS_PLAN.md: the same live-test command update.
-
-Still stale in README.md: the test-status sentence says 315 tests passed / 5 skipped (actual: 328 / 5 offline), the example workflow text predates the Streamlit config-diff presentation, and the deployment status line and hosted-demo description are not yet written. Update these in a separate, explicit documentation change.
+README.md was updated on 2026-12-05 at the user's explicit request. It now covers:
+  - project status: hosted Space URL and the 328-test result;
+  - repository table: Dockerfile, start.sh, .dockerignore, .gitattributes;
+  - 6.1: the pinned Batfish image tag; 6.2: OLLAMA_URL override;
+  - 6.4: a table of the environment variables (OLLAMA_URL, OLLAMA_MODEL, APP_MODE, BATFISH_HOST, HOSTED_NOTE);
+  - 6.5: the config-diff presentation and the cumulative candidate expander;
+  - new 6.6 "Hosted deployment (Hugging Face Space)": container design, local build commands,
+    the 2026-12-05 verification, and notes (shared CPU latency, PRO requirement, no authentication,
+    evaluation results come from local runs);
+  - section 8: 328 tests, results/test_output.txt, clean Windows logging command;
+  - section 9: Claude's role, deployment fixes, lesson 9 on hosting;
+  - section 10: hosted-copy limitation replaces the old "local only" bullet;
+  - links: GitHub repository and Space URL filled in; demo video still "to be added".
+The Hugging Face YAML block at the top of README.md is required for the Space build; do not remove it.
+docs/IP_ADDRESS_PLAN.md: live-test command updated for tests/.
 
 DEPLOYMENT STATUS
 =================
-Prepared, not yet deployed. The repository doubles as a Hugging Face Docker Space (SDK docker, app_port 7860). One container runs:
+Deployed and verified on 2026-12-05 (see CURRENT SNAPSHOT / VERIFICATION).
+  GitHub repository:  https://github.com/lsurig/acl-copilot   (remote "origin")
+  Hugging Face Space: https://huggingface.co/spaces/lsurig/acl-copilot   (remote "space")
+Push to both after changes: git push origin main ; git push space main
+The Space rebuilds automatically on every push to "space".
+
+Hosting account notes:
+  - Docker Spaces on CPU basic currently require Hugging Face PRO (about $9/month). The user bought one
+    month; cancel under Settings -> Billing after grading, before the renewal on the 1st of the month.
+  - Space settings: SDK Docker, template Blank, hardware CPU basic, no storage bucket (the container
+    uses /data for Batfish and Ollama), public, license MIT.
+  - Git pushes to Hugging Face need a Write access token as the password, not the account password.
+  - docs/topology-preview.png is stored with Git LFS (.gitattributes) so that Hugging Face accepts it.
+
+The repository doubles as a Hugging Face Docker Space (SDK docker, app_port 7860). One container runs:
   - the Batfish server and its matching pybatfish client from the base image
     batfish/allinone:test-2026.12.04.3957@sha256:646d8a182367070f9601351027af2017b8e429a73aba6c4be765882b1389e699
     (pinned by digest; batfish/allinone publishes only nightly test-* builds plus latest);
@@ -244,7 +277,7 @@ Prepared, not yet deployed. The repository doubles as a Hugging Face Docker Spac
   - the Streamlit app in hybrid mode.
 start.sh starts Batfish and Ollama, waits for ports 9996 and 11434, warms up the model (num_ctx 8192, matching llm.py) and starts Streamlit with the Python that has pybatfish (path saved in /etc/acl-copilot-python at build time).
 
-Build history: the first build failed because the base image's venv had no pip; the Dockerfile now locates the Python that can import pybatfish, bootstraps pip if needed, and installs requirements.txt into it. The fixed Dockerfile has not yet been built successfully.
+Build history: the first build failed because the base image's venv had no pip; the Dockerfile now locates the Python that can import pybatfish, bootstraps pip if needed, and installs requirements.txt into it. The fixed Dockerfile builds locally and on Hugging Face.
 
 Local test of the Space image:
   docker stop batfish                 (avoid two Batfish servers competing for memory)
@@ -274,9 +307,12 @@ Preserve these working rules:
 
 OPEN FOLLOW-UPS (NOT COMPLETED)
 ===============================
-- Build and run the Space image locally; then create the Hugging Face Space, push, and record the Space URL in README.md.
-- Run the full suite once with Batfish reachable and save it as results/test_output.txt (expected: 328 tests, 0 skipped).
-- Separately requested README update: test count (328), config-diff UI description, deployment status and hosted-demo section, tested Batfish image tag.
+- Push the README/HANDOVER update to both remotes.
+- Add the MIT LICENSE file to the repository (GitHub: Add file -> Create new file -> LICENSE, MIT template; then git pull locally).
+- Add the Space URL to the GitHub repository's About section; the GitHub description still says "Firewall Policy Generation".
+- Record the demo video and add its link to README.md (Live demo and repository links).
+- Optional UI wording fix: "1 policy/policies are now active" should pluralise correctly.
+- Cancel Hugging Face PRO after grading.
 - Demo video, policy persistence/audit trail, approval workflow, rollback, and real-device deployment are not implemented. Do not represent them as completed.
 - Continue only with the next task the user explicitly prioritises; there is no need to refactor the current architecture just to resume work.
 
