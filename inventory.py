@@ -30,6 +30,11 @@ SERVER_VLAN = Vlan(100, "10.0.100.0/24", "SERVER_IN", "Servers", gateway="10.0.1
 # All L3 segments whose endpoints can be referenced by the PoC.
 SEGMENTS = {**VLANS, SERVER_VLAN.vlan_id: SERVER_VLAN}
 
+HOSTS = {
+    # Host endpoints within the implemented policy scope (VLAN 100).
+    "srv-app02": "10.0.100.20",
+}
+
 DESTINATIONS = {
     "server subnet": SERVER_VLAN.subnet,
     "server network": SERVER_VLAN.subnet,

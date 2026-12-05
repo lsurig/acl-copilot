@@ -33,6 +33,18 @@ class TrafficSelectorParsingTests(unittest.TestCase):
         self.assertIsNone(result["intent"]["source_port"])
         self.assertIsNone(result["intent"]["destination_port"])
 
+    def test_digits_embedded_in_inventory_hostname_are_not_ports(self):
+        result = self.interpret("Block traffic from Marketing to srv-app02")
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(result["intent"]["protocol"], "ip")
+        self.assertIsNone(result["intent"]["source_port"])
+        self.assertIsNone(result["intent"]["destination_port"])
+
+    def test_standalone_numeric_port_still_triggers_protocol_clarification(self):
+        result = parse_traffic_selector("Block traffic to Sales 443")
+        self.assertEqual(result["status"], "clarification_required")
+        self.assertIn("443", result["question"])
+
     def test_tcp_without_port_is_supported(self):
         result = self.interpret("Block TCP traffic from IT to Sales")
         self.assertEqual(result["intent"]["protocol"], "tcp")

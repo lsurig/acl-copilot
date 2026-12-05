@@ -194,6 +194,16 @@ class HostAclGenerationTests(unittest.TestCase):
         self.assertEqual(policy["directions"][0]["source_cidr"], "10.40.40.25/32")
         self.assertEqual(policy["directions"][0]["acl_name"], "IT_IN")
 
+    def test_source_subnet_to_inventory_hostname(self):
+        result = _resolve_supported_request([{"role": "user", "content": "Block traffic from Marketing to srv-app02"}])
+        self.assertEqual(result["status"], "ready")
+        intent = result["intent"]
+        self.assertEqual(intent["source_endpoint"]["address"], "10.20.20.0/24")
+        self.assertEqual(intent["destination_endpoint"]["type"], "host")
+        self.assertEqual(intent["destination_endpoint"]["address"], "10.0.100.20")
+        candidate, _ = build_candidate_config(self.base_config, intent)
+        self.assertIn("5 deny ip 10.20.20.0/24 host 10.0.100.20", candidate)
+
     def test_source_subnet_to_destination_host(self):
         intent = _resolve_supported_request([{"role": "user", "content": "Block traffic from Finance subnet to host 10.0.100.15"}])["intent"]
         candidate, policy = build_candidate_config(self.base_config, intent)

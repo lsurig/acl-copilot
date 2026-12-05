@@ -5,7 +5,7 @@ from typing import Any
 
 import requests
 
-from inventory import SERVER_VLAN, VLANS
+from inventory import HOSTS, SERVER_VLAN, VLANS
 from endpoint_intent import (
     resolve_endpoint_request, resolve_named_server_request,
     resolve_endpoint_clarification, _build_intent,
@@ -106,6 +106,11 @@ SUPPORTED SCOPE
   Sales VLAN 30: 10.30.30.0/24
   IT VLAN 40: 10.40.40.0/24
   Servers VLAN 100: 10.0.100.0/24
+Configured server hostnames (these are individual /32 endpoints, not subnets):
+  srv-app02: 10.0.100.20/32
+When one of these exact configured hostnames appears, resolve it to its listed
+IPv4 address and interpret it as a host endpoint. Do not ask whether it is a
+host or subnet. Unknown hostnames are not configured endpoints.
 - Source and destination must belong to different VLANs.
 - Direction: one_way or both_directions.
 - Protocol: ip, tcp, udp, or icmp (all ICMP messages only).
@@ -402,7 +407,22 @@ def _extract_one_way_department_pair(text: str) -> tuple[str, str] | None:
 
 
 def _has_server_destination(text: str) -> bool:
-    return bool(re.search(
+    """Return whether the request names a configured server destination.
+
+    In addition to the server subnet/VLAN terminology, recognize individual
+    hostnames from the configured inventory. Unknown hostnames deliberately do
+    not satisfy this completeness check; they must still be clarified.
+    """
+    known_host_mentioned = any(
+        re.search(
+            rf"(?<![A-Za-z0-9_-]){re.escape(hostname)}(?![A-Za-z0-9_-])",
+            text,
+            re.IGNORECASE,
+        )
+        for hostname in HOSTS
+    )
+
+    return known_host_mentioned or bool(re.search(
         r"\b(server[-\s]+(subnet|network|farm)|servers|internal\s+server)\b|"
         r"10\.0\.100\.0/24|\bVLAN\s*100\b",
         text,
@@ -748,6 +768,30 @@ def _resolve_clarification_core(original_request: str, previous_result: dict, an
         original_lower,
     ):
         return _unsupported_reason()
+
+    # A model may ask whether a named endpoint is a host or a subnet even when
+    # the original request contains a configured hostname. The user’s answer
+    # confirms the endpoint type; it does not supply a new endpoint. Rebuild
+    # the policy from the original request using the authoritative inventory,
+    # before handling model-supplied selector metadata (which may be unreliable).
+    action = "allow" if _is_explicit_allow(original_lower) else "block"
+    endpoint_type_answers = {"host", "hostname", "server", "subnet", "network", "cidr"}
+    is_endpoint_type_question = bool(re.search(
+        r"\bhost\b.*\bsubnet\b|\bsubnet\b.*\bhost\b",
+        question,
+        re.IGNORECASE,
+    ))
+    if is_endpoint_type_question and answer.casefold() in endpoint_type_answers:
+        deterministic_result = _resolve_supported_request([
+            {"role": "user", "content": original}
+        ])
+        if deterministic_result is not None:
+            deterministic_result = dict(deterministic_result)
+            if deterministic_result.get("status") == "ready":
+                deterministic_result["intent"]["action"] = action
+            elif deterministic_result.get("status") == "clarification_required":
+                deterministic_result["requested_action"] = action
+            return deterministic_result
 
     if missing_fields.intersection({"protocol", "port_role", "port_value"}):
         return _apply_selector_clarification(original, previous_result, answer)

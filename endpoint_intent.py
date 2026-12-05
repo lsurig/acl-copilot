@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from endpoint_utils import EndpointError, endpoint_for_ip, endpoint_for_segment, endpoint_label, same_segment
-from inventory import SEGMENTS, SERVER_VLAN, VLANS
+from inventory import HOSTS, SEGMENTS, SERVER_VLAN, VLANS
 
 IPV4_TOKEN = re.compile(
     r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?(?=$|[\s,;\)\]}!?\.])"
@@ -30,6 +30,12 @@ def _segment_endpoint_mentions(text: str) -> list[tuple[int, int, dict]]:
         for pattern in patterns:
             for match in pattern.finditer(text):
                 mentions.append((match.start(), match.end(), endpoint_for_segment(vlan_id)))
+
+    # Explicit hostnames from the implemented endpoint inventory.
+    for hostname, address in HOSTS.items():
+        pattern = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(hostname)}(?![A-Za-z0-9_-])", re.IGNORECASE)
+        for match in pattern.finditer(text):
+            mentions.append((match.start(), match.end(), endpoint_for_ip(address)))
 
     # Server-segment aliases.
     for pattern in (

@@ -191,7 +191,9 @@ def _collect_port_mentions(text: str) -> list[tuple[str | None, dict, tuple[int,
         mentions.append((role, value, span))
         used_spans.append(span)
 
-    for match in re.finditer(r"\d+", text):
+    # Only treat standalone numeric tokens as possible ports. Digits embedded
+    # in identifiers (for example, the "02" in "srv-app02") are not ports.
+    for match in re.finditer(r"(?<![A-Za-z0-9_])\d+(?![A-Za-z0-9_])", text):
         span = match.span()
         if overlaps(span, excluded_spans) or overlaps(span, used_spans):
             continue
